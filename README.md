@@ -121,7 +121,7 @@ is not safe. Verified on 4.4.3 against a configuration built from the previous `
 #### Upgrading `REF_NPI_ID` to an exact comparison
 
 `REF_NPI_ID` is now compared exactly (`EXACT_COMP`). It was first registered with the fuzzy default
-(`ID_COMP`), which scores neighbouring NPIs as close. Which file to apply depends on where the instance is:
+(`ID_COMP`), which scores neighboring NPIs as close. Which file to apply depends on where the instance is:
 
 | The instance's configuration came from | Apply |
 | --- | --- |

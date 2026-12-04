@@ -1,6 +1,6 @@
 # Upgrade an instance whose REF_NPI_ID was registered with the fuzzy default comparison (ID_COMP), i.e. one
 # configured by npi_config_updates.g2c or npi_config_upgrade.g2c before REF_NPI_ID was compared exactly.
-# ID_COMP scores neighbouring NPIs as close; an exclusive (A1ES) id must only ever match itself. This swaps
+# ID_COMP scores neighboring NPIs as close; an exclusive (A1ES) id must only ever match itself. This swaps
 # the comparison call to EXACT_COMP; the feature and its loaded values are unchanged.
 #
 # Apply ONLY to such an instance: on one that already compares REF_NPI_ID exactly it is a no-op change, and on
