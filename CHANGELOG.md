@@ -8,14 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- `REF_NPI_ID` is compared exactly (`EXACT_COMP`) instead of with the fuzzy default `ID_COMP`, so
-  neighboring NPIs never score as close. An instance already configured with the fuzzy comparison is upgraded by
-  the new `npi_config_upgrade_exact_comp.g2c`; the README says which file applies to which instance.
-
 ### Added
 
+- A `pytest` CI workflow runs the test suite on Python 3.11, 3.12 and 3.13.
 - The `Employer Identification Number (EIN)` column is mapped for organizations as the canonical `TAX_ID`
   (`TAX_ID_TYPE` `EIN`, `TAX_ID_COUNTRY` `US`). Only a well-formed 9-digit value is emitted; the public file's `<UNAVAIL>`
   redaction and the CMS masks are skipped. Tests in `tests/test_identifiers.py`.
@@ -38,9 +33,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `REF_NPI_ID` is compared exactly (`EXACT_COMP`) instead of with the fuzzy default `ID_COMP`, so
+  neighboring NPIs never score as close. An instance already configured with the fuzzy comparison is upgraded by
+  the new `npi_config_upgrade_exact_comp.g2c`; the README says which file applies to which instance.
 - The README's configuration step uses the Senzing v4 `sz_configtool -f`; the `.g2c` applies cleanly to a fresh
-  configuration on Senzing 4.4.3. The README no longer claims a re-run reports "already exists" for every command, and its
-  upgrade section points at `npi_config_upgrade.g2c` instead of a re-run.
+  configuration on Senzing 4.4.3. The README no longer claims a re-run reports "already exists" for every command, and a
+  table says which `.g2c` to apply to a fresh, earlier-version or fuzzy-`REF_NPI_ID` instance. It also documents the
+  output files and record shape, the full `--help` (including `--locationRecords`) and how to run the tests.
+- pandas, which the mapper imports, is now declared in `requirements.txt` (pinned); the test tools stay in
+  `development-requirements.txt`. The `pip-audit` dependency scan covers both files.
 - The nameless `NPI-LOCATIONS` records are no longer written by default (their addresses and numbers are on the provider);
   `--locationRecords` writes them as before.
 - `NPI-AFFILIATIONS` records are now clustered by ER content. `er_record_id()` derives the
@@ -117,6 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Apply `npi_config_upgrade.g2c` (not a re-run of `npi_config_updates.g2c`) on existing instances to register
   `NPI_DEACTIVE`, `PROVIDER_ID` and `REF_NPI_ID`. The features `PROVIDER_ID` supersedes are left registered on purpose: deleting a
   feature from a configuration that already has data loaded against it is not safe.
+- Apply `npi_config_upgrade_exact_comp.g2c` on an instance whose `REF_NPI_ID` is compared by `ID_COMP`, then reload or
+  reevaluate the NPI records; existing resolutions stand until they are re-evaluated.
 
 ## [1.0.1] - yyyy-mm-dd
 
