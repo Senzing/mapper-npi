@@ -1,7 +1,8 @@
 name: Dependency scan
 
-# pip-audit over development-requirements.txt, the pinned lint, test and build
-# tools that CI installs.
+# pip-audit over requirements.txt (the mapper's runtime dependencies) and
+# development-requirements.txt (the pinned lint, test and build tools that CI
+# installs).
 
 on:
   pull_request:
@@ -42,4 +43,4 @@ jobs:
       # --strict fails on any package pip-audit cannot audit, so an unresolvable
       # dependency cannot pass as "no known vulnerabilities".
       - name: Run pip-audit
-        run: ./audit-venv/bin/pip-audit --strict --desc --requirement development-requirements.txt
+        run: ./audit-venv/bin/pip-audit --strict --desc --requirement requirements.txt --requirement development-requirements.txt
