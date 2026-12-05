@@ -261,6 +261,35 @@ def ein_value(raw):
     return value if EIN_PATTERN.fullmatch(value) else ""
 
 
+#  NUCC Health Care Provider Taxonomy code -> description, loaded from -t when given. NPPES ships the
+#  code only; the NPI Registry shows "Classification, Specialization" (e.g. 1223G0001X ->
+#  "Dentist, General Practice"), so the description is built the same way, not from Display Name.
+TAXONOMY_DESCRIPTIONS = {}
+
+
+def load_taxonomy_descriptions(file_spec):
+    """Read a NUCC nucc_taxonomy_<ver>.csv into {code: "Classification, Specialization"}."""
+    descriptions = {}
+    with open(file_spec, encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            code = (row.get("Code") or "").strip()
+            parts = [(row.get(k) or "").strip() for k in ("Classification", "Specialization")]
+            desc = ", ".join(p for p in parts if p) or (row.get("Display Name") or "").strip()
+            if code and desc:
+                descriptions[code] = desc
+    return descriptions
+
+
+def load_taxonomy_file(file_spec):
+    """Load the -t taxonomy csv into TAXONOMY_DESCRIPTIONS; abort the run if it is missing or holds no codes."""
+    if not os.path.isfile(file_spec):
+        msgOut(1, " Taxonomy file " + file_spec + " does not exist", "E", "", 2, 0)
+    TAXONOMY_DESCRIPTIONS.update(load_taxonomy_descriptions(file_spec))
+    if not TAXONOMY_DESCRIPTIONS:
+        msgOut(1, " Taxonomy file " + file_spec + " holds no taxonomy codes (not a NUCC csv?)", "E", "", 2, 0)
+    msgOut(0, "        Taxonomy descriptions loaded : " + str(len(TAXONOMY_DESCRIPTIONS)), "I", "", 0, 0)
+
+
 def provider_id_issuer(type_code, issuer_text):
     """Issuer for a PROVIDER_ID: the reported issuer, else the type code's meaning.
 
@@ -691,6 +720,7 @@ def map_auth(input_row, npi_name):
     if input_row["Authorized Official Name Prefix Text"]:
         name["NAME_PREFIX"] = input_row["Authorized Official Name Prefix Text"]
     if input_row["Authorized Official Name Suffix Text"]:
+        updateStat(auth_data["DATA_SOURCE"], "NAME_SUFFIX: " + input_row["Authorized Official Name Suffix Text"])
         name["NAME_SUFFIX"] = input_row["Authorized Official Name Suffix Text"]
     add_feature(auth_features, name)
 
@@ -702,6 +732,14 @@ def map_auth(input_row, npi_name):
         )
         auth_data["Title or Position"] = input_row["Authorized Official Title or Position"]
         auth_data["Provider Name"] = npi_name
+
+    if input_row["Authorized Official Credential Text"]:
+        updateStat(
+            auth_data["DATA_SOURCE"],
+            "CREDENTIAL",
+            input_row["Authorized Official Credential Text"],
+        )
+        auth_data["Credential"] = input_row["Authorized Official Credential Text"]
 
     if input_row["Authorized Official Telephone Number"]:
         updateStat(
@@ -863,6 +901,7 @@ def map_npi(input_row):
         if input_row["Provider Name Prefix Text"]:
             name["NAME_PREFIX"] = input_row["Provider Name Prefix Text"]
         if input_row["Provider Name Suffix Text"]:
+            updateStat(json_data["DATA_SOURCE"], "NAME_SUFFIX: " + input_row["Provider Name Suffix Text"])
             name["NAME_SUFFIX"] = input_row["Provider Name Suffix Text"]
         add_feature(features, name)
     elif entity_type == "2":
@@ -945,6 +984,7 @@ def map_npi(input_row):
         if input_row["Provider Other Name Prefix Text"]:
             other_name["NAME_PREFIX"] = input_row["Provider Other Name Prefix Text"]
         if input_row["Provider Other Name Suffix Text"]:
+            updateStat(json_data["DATA_SOURCE"], "OTHER NAME_SUFFIX: " + input_row["Provider Other Name Suffix Text"])
             other_name["NAME_SUFFIX"] = input_row["Provider Other Name Suffix Text"]
         add_feature(features, other_name)
     else:
@@ -1149,6 +1189,12 @@ def map_npi(input_row):
                 json_data["Taxonomy Code_" + str(looper)] = input_row[
                     "Healthcare Provider Taxonomy Code_" + str(looper)
                 ]
+            taxonomy_code = input_row["Healthcare Provider Taxonomy Code_" + str(looper)]
+            taxonomy_desc = TAXONOMY_DESCRIPTIONS.get(taxonomy_code)
+            if taxonomy_desc:
+                json_data["Taxonomy Desc_" + str(looper)] = taxonomy_desc
+            elif TAXONOMY_DESCRIPTIONS:
+                updateStat(json_data["DATA_SOURCE"], "TAXONOMY_CODE_NOT_IN_NUCC", taxonomy_code)
 
         if (
             input_row["Healthcare Provider Taxonomy Group_" + str(looper)]
@@ -1255,6 +1301,29 @@ def map_npi(input_row):
             input_row["Parent Organization LBN"],
         )
         json_data["Parent Organization LBN"] = input_row["Parent Organization LBN"]
+
+    #  NPI Status -- NPPES publishes no status column; it is implied by the deactivation and
+    #  reactivation dates. Derived from is_deactivated(), the same test that picks NPI_DEACTIVE vs
+    #  NPI-PROVIDERS, so the status a record carries and the source it lands in cannot disagree.
+    if is_deactivated(input_row):
+        npi_status = "DEACTIVATED"
+    elif input_row["NPI Reactivation Date"].strip():
+        npi_status = "REACTIVATED"
+    else:
+        npi_status = "ACTIVE"
+    updateStat(json_data["DATA_SOURCE"], "NPI Status: " + npi_status)
+    json_data["NPI Status"] = npi_status
+
+    for column in ("Provider Credential Text", "Provider Other Credential Text", "Certification Date"):
+        if input_row[column] and input_row[column] != "NONE":
+            updateStat(json_data["DATA_SOURCE"], "UNMAPPED: " + column, input_row[column])
+            json_data[column] = input_row[column]
+
+    #  Code values Y/N/X; X is "Not Answered" and carries no information, so it is not emitted.
+    for column in ("Is Sole Proprietor", "Is Organization Subpart"):
+        if input_row[column] in ("Y", "N"):
+            updateStat(json_data["DATA_SOURCE"], "UNMAPPED: " + column, input_row[column])
+            json_data[column] = input_row[column]
 
     #   Map the Othername reference data if there is any for this NPI
     for other_org_name in other_org_names:
@@ -1457,6 +1526,14 @@ if __name__ == "__main__":
         "Cost is roughly this many records resident per output file.",
     )
     argParser.add_argument(
+        "-t",
+        "--taxonomyFile",
+        dest="taxonomyFile",
+        default="",
+        help="optional NUCC taxonomy code set csv (nucc_taxonomy_<ver>.csv from nucc.org); when given, "
+        "each Taxonomy Code_n payload gets a matching Taxonomy Desc_n",
+    )
+    argParser.add_argument(
         "--locationRecords",
         dest="locationRecords",
         action="store_true",
@@ -1468,6 +1545,9 @@ if __name__ == "__main__":
     )
     parms = argParser.parse_args()
     EMIT_LOCATION_RECORDS = parms.locationRecords
+
+    if parms.taxonomyFile:
+        load_taxonomy_file(parms.taxonomyFile)
 
     if (parms.filePeriod and len(parms.filePeriod) > 0) and (parms.sourceDir and len(parms.sourceDir) > 0):
         #    Define all the file names

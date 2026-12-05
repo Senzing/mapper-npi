@@ -1,0 +1,6 @@
+﻿Code,Grouping,Classification,Specialization,Definition,Notes,Display Name,Section
+1223G0001X,Dental Providers,Dentist,General Practice,Synthetic definition.,,General Practice Dentist,Individual
+261QD0000X,Ambulatory Health Care Facilities,Clinic/Center,Dental,Synthetic definition.,,Dental Clinic/Center,Non-Individual
+122300000X,Dental Providers,Dentist,,Synthetic definition.,,Dentist,Individual
+999900000X,Synthetic Group,,,Synthetic definition.,,Synthetic Display Name,Individual
+,Synthetic Group,Missing Code,,Synthetic definition.,,Missing Code,Individual

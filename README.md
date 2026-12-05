@@ -129,7 +129,7 @@ The period (for example `20050523-20201108`) depends on the date of the download
 ```console
 python3 src/npi_mapper.py --help
 usage: npi_mapper.py [-h] -i SOURCEDIR -f FILEPERIOD -o OUTPUTFILEPATH [-l LOGFILENAME]
-                     [-w WORKDIR] [-S SHUFFLEBUFFER] [--locationRecords]
+                     [-w WORKDIR] [-S SHUFFLEBUFFER] [-t TAXONOMYFILE] [--locationRecords]
 
 options:
   -h, --help            show this help message and exit
@@ -152,6 +152,9 @@ options:
                         records are adjacent and loading them in file order serialises the
                         consumer fleet on one lock -- see ShuffleWriter. Cost is roughly this many
                         records resident per output file.
+  -t TAXONOMYFILE, --taxonomyFile TAXONOMYFILE
+                        optional NUCC taxonomy code set csv (nucc_taxonomy_<ver>.csv from nucc.org);
+                        when given, each Taxonomy Code_n payload gets a matching Taxonomy Desc_n
   --locationRecords     also write the nameless NPI-LOCATIONS records (default off: secondary
                         locations are carried on the provider)
 ```
@@ -166,6 +169,13 @@ python3 src/npi_mapper.py -i ./NPPES_Data_Dissemination_November_2020/ -f 200505
 
 ```console
 python3 src/npi_mapper.py -i ./NPPES_Data_Dissemination_November_2020/ -f 20050523-20201108 -o ./output/npi-yyyy-mm-dd.json
+```
+
+To add taxonomy descriptions, download the current CSV from the
+[NUCC taxonomy code set] page and pass it with -t:
+
+```console
+python3 src/npi_mapper.py -i ./NPPES_Data_Dissemination_November_2020/ -f 20050523-20201108 -o ./output -t ./nucc_taxonomy_261.csv
 ```
 
 `-l <logFileName>` writes statistics and examples of what was mapped, which helps when debugging a mapping.
@@ -223,6 +233,21 @@ The public NPPES file redacts the EIN column (`<UNAVAIL>`), so `TAX_ID` appears 
 file that carries it. `TAX_ID` is a stock feature and needs no configuration. Identifier values that are CMS masks or
 placeholders (`$$$$$$$$$`, `*********`, `=========`, `PENDING`, `NA`, `ENROLLED`, `NONE`) are skipped.
 
+#### Payload attributes
+
+Besides the features used for resolution, provider records carry these payload attributes when populated:
+
+- `NPI Status` - ACTIVE, DEACTIVATED or REACTIVATED. NPPES has no status column, so it is computed from
+  the deactivation and reactivation dates, using the same test that routes a record to `NPI_DEACTIVE`.
+- `Provider Enumeration Date`, `Last Update Date`, `Certification Date`
+- `NPI Deactivation Reason Code`, `NPI Deactivation Date`, `NPI Reactivation Date`
+- `Provider Credential Text`, `Provider Other Credential Text`
+- `Is Sole Proprietor`, `Is Organization Subpart` (Y or N; "not answered" is omitted)
+- `Parent Organization LBN`
+- `Taxonomy Code_n` (marked "(primary)"), `Taxonomy Desc_n` (with -t), `Taxonomy Group_n`
+
+Authorized official records carry `Title or Position`, `Provider Name` and `Credential`.
+
 #### Secondary practice locations
 
 The secondary practice locations (`pl_pfile`) are carried on the provider itself: each location's address as an extra
@@ -276,6 +301,7 @@ While not required, look for the following identifiers in your other data sets:
 [npi_config_upgrade.g2c]: src/npi_config_upgrade.g2c
 [npi_config_upgrade_exact_comp.g2c]: src/npi_config_upgrade_exact_comp.g2c
 [npi_mapper.py]: src/npi_mapper.py
+[NUCC taxonomy code set]: https://www.nucc.org/index.php/code-sets-mainmenu-41/provider-taxonomy-mainmenu-40/csv-mainmenu-57
 [Output]: #output
 [Prerequisites]: #prerequisites
 [requirements.txt]: requirements.txt
