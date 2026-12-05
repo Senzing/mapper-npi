@@ -26,8 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `-t/--taxonomyFile` takes the NUCC taxonomy code set CSV and adds a `Taxonomy Desc_n` payload
   attribute for each `Taxonomy Code_n`, built as "Classification, Specialization" to match the NPI
   Registry (e.g. `1223G0001X` -> "Dentist, General Practice"). Codes missing from the code set are
-  counted in the stats.
-- Name suffix values and `NPI Status` values are counted per value in the `-l` stats.
+  counted in the stats. The run stops if the file is missing or holds no taxonomy codes.
+- Name suffix values and `NPI Status` values are counted per value in the `-l` stats. Tests for these payload
+  attributes are in `tests/test_payload.py`.
 - Secondary practice locations (`pl_pfile`) are carried on the provider: each address as an extra `ADDR_TYPE: SECONDARY` address
   (deduplicated against the provider's own) and each telephone and fax number as `PHONE_NUMBER` features. Tests in
   `tests/test_secondary_locations.py`.

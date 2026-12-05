@@ -280,6 +280,16 @@ def load_taxonomy_descriptions(file_spec):
     return descriptions
 
 
+def load_taxonomy_file(file_spec):
+    """Load the -t taxonomy csv into TAXONOMY_DESCRIPTIONS; abort the run if it is missing or holds no codes."""
+    if not os.path.isfile(file_spec):
+        msgOut(1, " Taxonomy file " + file_spec + " does not exist", "E", "", 2, 0)
+    TAXONOMY_DESCRIPTIONS.update(load_taxonomy_descriptions(file_spec))
+    if not TAXONOMY_DESCRIPTIONS:
+        msgOut(1, " Taxonomy file " + file_spec + " holds no taxonomy codes (not a NUCC csv?)", "E", "", 2, 0)
+    msgOut(0, "        Taxonomy descriptions loaded : " + str(len(TAXONOMY_DESCRIPTIONS)), "I", "", 0, 0)
+
+
 def provider_id_issuer(type_code, issuer_text):
     """Issuer for a PROVIDER_ID: the reported issuer, else the type code's meaning.
 
@@ -1179,15 +1189,12 @@ def map_npi(input_row):
                 json_data["Taxonomy Code_" + str(looper)] = input_row[
                     "Healthcare Provider Taxonomy Code_" + str(looper)
                 ]
-            taxonomy_desc = TAXONOMY_DESCRIPTIONS.get(input_row["Healthcare Provider Taxonomy Code_" + str(looper)])
+            taxonomy_code = input_row["Healthcare Provider Taxonomy Code_" + str(looper)]
+            taxonomy_desc = TAXONOMY_DESCRIPTIONS.get(taxonomy_code)
             if taxonomy_desc:
                 json_data["Taxonomy Desc_" + str(looper)] = taxonomy_desc
             elif TAXONOMY_DESCRIPTIONS:
-                updateStat(
-                    json_data["DATA_SOURCE"],
-                    "TAXONOMY_CODE_NOT_IN_NUCC",
-                    input_row["Healthcare Provider Taxonomy Code_" + str(looper)],
-                )
+                updateStat(json_data["DATA_SOURCE"], "TAXONOMY_CODE_NOT_IN_NUCC", taxonomy_code)
 
         if (
             input_row["Healthcare Provider Taxonomy Group_" + str(looper)]
@@ -1540,10 +1547,7 @@ if __name__ == "__main__":
     EMIT_LOCATION_RECORDS = parms.locationRecords
 
     if parms.taxonomyFile:
-        if not os.path.isfile(parms.taxonomyFile):
-            msgOut(1, " Taxonomy file " + parms.taxonomyFile + " does not exist", "E", "", 2, 0)
-        TAXONOMY_DESCRIPTIONS.update(load_taxonomy_descriptions(parms.taxonomyFile))
-        msgOut(0, "        Taxonomy descriptions loaded : " + str(len(TAXONOMY_DESCRIPTIONS)), "I", "", 0, 0)
+        load_taxonomy_file(parms.taxonomyFile)
 
     if (parms.filePeriod and len(parms.filePeriod) > 0) and (parms.sourceDir and len(parms.sourceDir) > 0):
         #    Define all the file names
