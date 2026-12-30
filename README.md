@@ -32,10 +32,10 @@ two upgrade files for instances configured by an earlier version of this mapper.
 ### Prerequisites
 
 - Python 3.11 or higher (CI runs 3.11, 3.12 and 3.13)
-- The runtime dependencies in [requirements.txt] (pandas):
+- The runtime dependency (pandas) is declared in [pyproject.toml]:
 
   ```console
-  python3 -m pip install --requirement requirements.txt
+  python3 -m pip install .
   ```
 
 - Senzing SDK v4 (the configuration files are verified on Senzing SDK 4.4.3)
@@ -45,7 +45,6 @@ two upgrade files for instances configured by an earlier version of this mapper.
 Clone this repository, or place the following files in a directory of your choice:
 
 - [npi_mapper.py]
-- [requirements.txt]
 - [npi_config_updates.g2c]
 - [npi_config_upgrade.g2c] (only to upgrade an instance configured by an earlier version)
 - [npi_config_upgrade_exact_comp.g2c] (only to upgrade an instance whose `REF_NPI_ID` is compared fuzzily)
@@ -275,12 +274,12 @@ python3 G2Loader.py -f ./output/NPI_DEACTIVE_20050523-20201108.json
 The tests run the mapping functions against a verbatim NPPES row in `tests/fixtures/` and need no Senzing SDK install.
 
 ```console
-python3 -m pip install --requirement requirements.txt --requirement development-requirements.txt
+python3 -m pip install --group test .
 python3 -m pytest tests
 ```
 
-CI runs them on Python 3.11, 3.12 and 3.13, alongside pylint, a spell check and a `pip-audit` scan of both
-requirements files.
+CI runs them on Python 3.11, 3.12 and 3.13, alongside pylint, a spell check and a `pip-audit` scan of the
+project dependency and dependency groups.
 
 ### Mapping other data sources
 
@@ -304,6 +303,6 @@ While not required, look for the following identifiers in your other data sets:
 [NUCC taxonomy code set]: https://www.nucc.org/index.php/code-sets-mainmenu-41/provider-taxonomy-mainmenu-40/csv-mainmenu-57
 [Output]: #output
 [Prerequisites]: #prerequisites
-[requirements.txt]: requirements.txt
+[pyproject.toml]: pyproject.toml
 [Running the mapper]: #running-the-mapper
 [Tests]: #tests

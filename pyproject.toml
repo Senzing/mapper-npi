@@ -1,3 +1,29 @@
+[project]
+name = "mapper-npi"
+version = "0.0.1"
+description = "mapper-npi"
+authors = [{ name = "senzing", email = "support@senzing.com" }]
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+license = "Apache-2.0"
+license-files = [
+  "LICENSE",
+  ".github/senzing-corporate-contributor-license-agreement.pdf",
+  ".github/senzing-individual-contributor-license-agreement.pdf",
+]
+dependencies = [
+  "pandas==3.1.2",
+]
+
+[project.urls]
+bugtracker = "https://github.com/senzing/mapper-npi/issues"
+changelog = "https://github.com/senzing/mapper-npi/blob/main/CHANGELOG.md"
+source = "https://github.com/senzing/mapper-npi"
+
 [build-system]
 requires = [
     "setuptools>=84.2.1",
@@ -6,7 +32,62 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
-test = ["pytest", "coverage"]
+all = [
+  { include-group = "development" },
+  { include-group = "documentation" },
+  { include-group = "lint" },
+  { include-group = "test" },
+]
+development = [
+  "build==1.6.1",
+  "coverage==7.18.0",
+  "cryptography==51.0.1",
+  "fpvs==0.3.0",
+  "psutil==7.2.2",
+  "pytest-cov==7.1.0",
+  "pytest-schema==0.1.2",
+  "pytest==9.2.0",
+  "twine==7.0.0",
+  "virtualenv==21.17.0",
+  "wheel==0.48.0",
+]
+documentation = [
+  "autodocsumm==0.2.15",
+  "myst_parser==5.2.0",
+  "sphinx",
+  "sphinx-autodoc-typehints==3.17.10",
+  "sphinx-gallery==0.22.1",
+  "sphinx-jinja2-compat==0.4.1",
+  "sphinx-prompt==1.10.2",
+  "sphinx-rtd-theme==3.1.0",
+  "sphinx-tabs==3.5.0",
+  "sphinx-toolbox==4.4.0",
+  "sphinxcontrib-applehelp==2.0.0",
+  "sphinxcontrib-devhelp==2.0.0",
+  "sphinxcontrib-htmlhelp==2.1.0",
+  "sphinxcontrib-jquery==4.1",
+  "sphinxcontrib-jsmath==2.0.0",
+  "sphinxcontrib-qthelp==2.0.0",
+  "sphinxcontrib-serializinghtml==2.0.0",
+  "sphinxext-remoteliteralinclude==0.6.1",
+]
+lint = [
+  "bandit==1.9.4",
+  "black==26.12.0",
+  "flake8==7.5.0",
+  "isort==9.0.2",
+  "mypy==2.4.1",
+  "pylint-per-file-ignores==4.0.0",
+  "pylint==4.1.5",
+]
+test = [
+  "pytest==9.2.0",
+  "coverage==7.18.0",
+]
+
+[tool.setuptools]
+# Not a Python package: `pip install .` only installs the dependencies above.
+packages = []
 
 [tool.bandit]
 skips = ["B101"]
@@ -34,7 +115,7 @@ disable = [
     "unspecified-encoding",
 ]
 good-names = [
-    "mapper-equifax"
+    "mapper-npi"
 ]
 ignore = [
     "__init__.py",

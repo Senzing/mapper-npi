@@ -52,8 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   configuration on Senzing 4.4.3. The README no longer claims a re-run reports "already exists" for every command, and a
   table says which `.g2c` to apply to a fresh, earlier-version or fuzzy-`REF_NPI_ID` instance. It also documents the
   output files and record shape, the full `--help` (including `--locationRecords`) and how to run the tests.
-- pandas, which the mapper imports, is now declared in `requirements.txt` (pinned); the test tools stay in
-  `development-requirements.txt`. The `pip-audit` dependency scan covers both files.
+- Python dependencies now live in `pyproject.toml` instead of `requirements.txt`,
+  `development-requirements.txt` and `documentation-requirements.txt`: pandas is a `[project]` dependency,
+  and the pinned lint, test, build and documentation tools are `[dependency-groups]`. CI installs with
+  `pip install --group all .`, and the `pip-audit` scan covers the project dependency and every group.
 - The nameless `NPI-LOCATIONS` records are no longer written by default (their addresses and numbers are on the provider);
   `--locationRecords` writes them as before.
 - `NPI-AFFILIATIONS` records are now clustered by ER content. `er_record_id()` derives the
