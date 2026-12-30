@@ -37,8 +37,7 @@ jobs:
         run: |
           python -m venv ./venv
           ./venv/bin/python -m pip install --upgrade pip
-          ./venv/bin/python -m pip install --requirement requirements.txt
-          ./venv/bin/python -m pip install --requirement development-requirements.txt
+          ./venv/bin/python -m pip install --group all .
 
       - name: Run the tests
         run: ./venv/bin/python -m pytest tests
